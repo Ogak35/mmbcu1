@@ -16,11 +16,6 @@
   #fon { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .6; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 8;
     background: repeating-linear-gradient(transparent 0 2px, #0004 2px 3px); }
-  #hayalet { position: fixed; left: 0; top: 40%; z-index: 0; font-size: 78px; font-weight: 900; white-space: nowrap;
-    color: #ffd000; opacity: 0; pointer-events: none; text-shadow: 0 0 24px #ffd000; }
-  #hayalet.gec { animation: gec 3.2s linear; }
-  @keyframes gec { 0% { transform: translateX(100vw); opacity: 0; } 12%, 85% { opacity: .38; }
-    50% { opacity: .1; } 53% { opacity: .45; } 100% { transform: translateX(-110%); opacity: 0; } }
   main { position: relative; z-index: 1; max-width: 430px; margin: 0 auto;
     padding: calc(10px + env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom)); }
 
@@ -132,6 +127,13 @@
   @keyframes dilimB { 0% { clip-path: inset(62% 0 10% 0); transform: translateX(9px); }
     33% { clip-path: inset(12% 0 64% 0); transform: translateX(-8px); }
     66% { clip-path: inset(48% 0 28% 0); transform: translateX(6px); } }
+  .hazir { grid-template-columns: repeat(6, 1fr); gap: 7px; max-height: 0; padding: 0 10px; opacity: 0;
+    visibility: hidden; overflow: hidden; transform: rotate(-720deg) scale(0);
+    transition: transform .8s cubic-bezier(.2,.8,.2,1.15), max-height .6s, padding .5s, opacity .5s, visibility .8s; }
+  .hazir.acik { max-height: 320px; padding: 10px; opacity: 1; visibility: visible; transform: none; }
+  .hazir:not(.acik) { border-width: 0; } .hazir:not(.acik)::before, .hazir:not(.acik)::after { display: none; }
+  .hazir button { width: auto; height: 34px; justify-self: stretch; }
+  .hazir:not(.acik) + #renkler { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -141,7 +143,6 @@
   <span style="animation-delay:1.4s">&gt; BLE arayüzü hazır</span>
   <span style="animation-delay:1.8s">&gt; ERİŞİM ONAYLANDI</span></p></div>
 <canvas id="fon"></canvas>
-<div id="hayalet">OGAK'S</div>
 
 <main>
   <div class="ust"><span>SYS://ESP32-C6</span><span id="saat"></span><span>BLE 5</span></div>
@@ -157,7 +158,7 @@
     <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>LED_01<em id="d0"></em></span></button>
     <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>LED_02<em id="d1"></em></span></button>
   </div>
-  <button id="ikisi" class="secili">ÇİFT KANAL</button>
+  <button id="ikisi">ÇİFT KANAL ▼</button>
 
   <section id="s0" class="acik">
     <div class="cam hazir" id="hazir"></div>
@@ -240,7 +241,14 @@ function ledSec(n) {
   gonder('L', n);
 }
 document.querySelectorAll('.cekirdek').forEach(b => b.onclick = () => ledSec(+b.dataset.n));
-$('ikisi').onclick = () => ledSec(2);
+$('ikisi').onclick = () => {
+  ledSec(2);
+  const acik = $('hazir').classList.toggle('acik');
+  $('ikisi').textContent = acik ? 'ÇİFT KANAL ▲' : 'ÇİFT KANAL ▼';
+  // renk kutuları RENK sekmesinde
+  if (acik) $('menu').children[0].click();
+  kaydet(acik ? 'renk penceresi açıldı' : 'renk penceresi kapandı');
+};
 
 // Alt menü
 [...$('menu').children].forEach((b, i) => b.onclick = () => {
@@ -272,8 +280,13 @@ function renkSec(r, g, b) {
   gonder('L', led);
   gonder('C', r, g, b);
 }
-['#ff0030','#ff5000','#ffc000','#80ff00','#00ff40','#00ffa0',
- '#00ffff','#0060ff','#0000ff','#8000ff','#ff00aa','#ffffff'].forEach(hex => {
+const onalti = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const renkListesi = () => [
+  ...Array.from({ length: 24 }, (_, i) => onalti(tondan(i * 15))),
+  ...Array.from({ length: 11 }, (_, i) => onalti(tondan(i * 33, .5))),
+  '#ffffff'
+];
+renkListesi().forEach(hex => {
   const b = document.createElement('button');
   b.style.background = hex;
   b.style.boxShadow = `0 0 8px ${hex}80`;
@@ -321,13 +334,14 @@ cubuk('hiz'); cubuk('parlak');
 const fon = $('fon'), ctx = fon.getContext('2d');
 const harfler = 'アイウエオカキクケコサシスセソタチツテト0123456789<>/{}#$';
 const sozler = ["OGAK'S", 'MERVE'];
-let W, H, sutun = [], sira = 0;
+let W, H, sutun = [];
 function boyut() {
   if (W === innerWidth && Math.abs(H - innerHeight) < 120) return;
   W = fon.width = innerWidth; H = fon.height = innerHeight;
   sutun = Array.from({ length: Math.ceil(W / 14) }, () => ({ y: -Math.random() * 60 | 0, k: -1 }));
 }
 addEventListener('resize', boyut); boyut();
+let parlayan = [];
 function yagmur() {
   ctx.fillStyle = 'rgba(0,0,0,.09)';
   ctx.fillRect(0, 0, W, H);
@@ -336,22 +350,17 @@ function yagmur() {
     q.y++;
     const yazi = q.k >= 0;
     ctx.fillStyle = yazi ? '#fffbe0' : '#ffd000';
-    ctx.fillText(yazi ? q.soz[q.k++] : harfler[Math.random() * harfler.length | 0], i * 14, q.y * 14);
+    const harf = yazi ? q.soz[q.k++] : harfler[Math.random() * harfler.length | 0];
+    ctx.fillText(harf, i * 14, q.y * 14);
+    if (yazi) parlayan.push({ harf, x: i * 14, y: q.y * 14, omur: 45 });
     if (yazi && q.k >= q.soz.length) q.k = -1;
-    if (q.k < 0 && q.y > 2 && Math.random() < .0015) { q.k = 0; q.soz = sozler[Math.random() * 2 | 0]; }
+    if (q.k < 0 && q.y > 2 && Math.random() < .012) { q.k = 0; q.soz = sozler[Math.random() * 2 | 0]; }
     if (q.y * 14 > H && Math.random() < .03) { q.y = 0; q.k = -1; }
   });
+  ctx.fillStyle = '#fff6b0';
+  parlayan = parlayan.filter(p => p.omur-- > 0);
+  parlayan.forEach(p => ctx.fillText(p.harf, p.x, p.y));
 }
-// Arada bir ekrandan büyük OGAK'S geçer
-function hayalet() {
-  const h = $('hayalet');
-  h.classList.remove('gec'); void h.offsetWidth;
-  h.textContent = sozler[sira++ % 2];
-  h.style.top = 18 + Math.random() * 60 + '%';
-  h.classList.add('gec');
-  setTimeout(hayalet, 10000 + Math.random() * 8000);
-}
-setTimeout(hayalet, 3500);
 setInterval(() => $('saat').textContent = new Date().toLocaleTimeString('tr-TR'), 1000);
 kaydet('arayüz hazır');
 
