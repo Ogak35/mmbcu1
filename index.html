@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TURBO RGB</title>
+<style>
+  :root { --renk: rgb(255,30,60); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  body { margin: 0; padding: 16px; font-family: -apple-system, sans-serif; color: #fff; text-align: center;
+         background: #08080b repeating-linear-gradient(135deg, #0d0d12 0 6px, #08080b 6px 12px); }
+  main { max-width: 420px; margin: 0 auto; }
+  h1 { margin: 4px 0; font-size: 34px; font-style: italic; font-weight: 900; letter-spacing: 3px;
+       text-shadow: 0 0 18px var(--renk); }
+  .serit { height: 4px; margin: 6px 40px 14px; transform: skewX(-30deg); overflow: hidden; background: #222; }
+  .serit::after { content: ''; display: block; height: 100%; width: 40%; background: var(--renk);
+                  animation: kos 1.4s linear infinite; }
+  @keyframes kos { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  button { font: italic 800 14px -apple-system, sans-serif; text-transform: uppercase; color: #fff;
+           background: #191922; border: 1px solid #333342; border-radius: 10px; padding: 12px 8px;
+           transition: transform .15s, box-shadow .3s, border-color .3s; }
+  button:active { transform: scale(.92); }
+  button.secili { border-color: var(--renk); box-shadow: 0 0 16px var(--renk), inset 0 0 12px var(--renk); }
+  #baglan { width: 100%; font-size: 17px; }
+  #durum { font-size: 13px; color: #999; margin: 8px; }
+  .toplar { display: flex; justify-content: center; gap: 50px; margin: 14px; }
+  .top { width: 54px; height: 54px; border-radius: 50%; background: #222; }
+  .izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  h3 { font: italic 800 13px -apple-system, sans-serif; letter-spacing: 3px; color: #888; margin: 20px 0 4px; }
+  #palet { width: 260px; height: 260px; margin: 14px auto; border-radius: 50%; position: relative;
+           touch-action: none; box-shadow: 0 0 30px var(--renk); transition: box-shadow .3s;
+           background: radial-gradient(circle closest-side, white, transparent),
+                       conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  #nokta { width: 28px; height: 28px; border: 4px solid #fff; border-radius: 50%; position: absolute;
+           left: 116px; top: 116px; pointer-events: none; box-shadow: 0 0 6px #000; }
+  .hazir { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 6px; }
+  .hazir button { aspect-ratio: 1; border-radius: 50%; padding: 0; border: 2px solid #fff3; }
+  input[type=range] { width: 100%; accent-color: var(--renk); }
+</style>
+</head>
+<body>
+<main>
+  <h1>TURBO RGB</h1>
+  <div class="serit"></div>
+  <button id="baglan">⚡ Bağlan</button>
+  <p id="durum">Bağlı değil</p>
+
+  <div class="toplar"><div class="top" id="t0"></div><div class="top" id="t1"></div></div>
+  <div class="izgara" id="ledler">
+    <button data-n="0">LED 1</button>
+    <button data-n="1">LED 2</button>
+    <button data-n="2" class="secili">İkisi</button>
+  </div>
+
+  <h3>RENK</h3>
+  <div id="palet"><div id="nokta"></div></div>
+  <div class="hazir" id="hazir"></div>
+
+  <h3>DESENLER</h3>
+  <div class="izgara" id="modlar"></div>
+
+  <h3>HIZ</h3>
+  <input type="range" id="hiz" min="1" max="10" value="5">
+  <h3>PARLAKLIK</h3>
+  <input type="range" id="parlak" min="0" max="100" value="100">
+</main>
+<script>
+const SERVIS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX     = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const $ = id => document.getElementById(id);
+const durum = t => $('durum').textContent = t;
+
+let rx = null, zincir = Promise.resolve();
+let led = 2, mod = 0, hiz = 5, parlak = 100, faz = 0;
+const renk = [[255, 0, 0], [0, 0, 255]];
+const bekleyen = {};
+
+// Aynı komuttan yalnızca en sonuncuyu gönderir
+function gonder(harf, ...veri) {
+  const yeni = !(harf in bekleyen);
+  bekleyen[harf] = veri;
+  if (yeni) setTimeout(() => {
+    const paket = [33, harf.charCodeAt(0), ...bekleyen[harf]];
+    delete bekleyen[harf];
+    paket.push(~paket.reduce((a, b) => a + b, 0) & 255);
+    zincir = zincir.then(() => rx && rx.writeValue(new Uint8Array(paket)))
+                   .catch(e => durum('Hata: ' + e.message));
+  }, 60);
+}
+
+$('baglan').onclick = async () => {
+  if (!navigator.bluetooth) return durum('iPhone\'da Bluefy tarayıcısıyla aç');
+  try {
+    const cihaz = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'ESP32-RGB' }], optionalServices: [SERVIS]
+    });
+    cihaz.ongattserverdisconnected = () => {
+      rx = null; durum('Bağlantı koptu'); $('baglan').classList.remove('secili');
+    };
+    durum('Bağlanıyor...');
+    const sunucu = await cihaz.gatt.connect();
+    rx = await (await sunucu.getPrimaryService(SERVIS)).getCharacteristic(RX);
+    durum('Bağlandı ✔');
+    $('baglan').classList.add('secili');
+    gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
+  } catch (e) {
+    durum('Bağlanamadı: ' + e.message);
+  }
+};
+
+function isaretle(kutu, secilen) {
+  [...$(kutu).children].forEach(b => b.classList.toggle('secili', b === secilen));
+}
+
+[...$('ledler').children].forEach(b => b.onclick = () => {
+  led = +b.dataset.n; isaretle('ledler', b); gonder('L', led);
+});
+
+const desenler = ['● Sabit', '🌈 Gökkuşağı', '💨 Nefes', '➡️ Kayan', '🚨 Polis', '⚡ Flaşör',
+                  '❤️ Kalp', '🕯️ Mum', '🌊 Okyanus', '🎉 Parti', '⏻ Kapat'];
+function modSec(n) {
+  mod = n; isaretle('modlar', $('modlar').children[n]); gonder('M', n);
+}
+desenler.forEach((ad, n) => {
+  const b = document.createElement('button');
+  b.textContent = ad;
+  b.onclick = () => modSec(n);
+  $('modlar').appendChild(b);
+});
+isaretle('modlar', $('modlar').children[0]);
+
+function renkSec(r, g, b) {
+  for (let l = 0; l < 2; l++) if (led === 2 || led === l) renk[l] = [r, g, b];
+  if (mod === 1 || mod === 4 || mod >= 7) { mod = 0; isaretle('modlar', $('modlar').children[0]); }
+  document.documentElement.style.setProperty('--renk', `rgb(${r},${g},${b})`);
+  gonder('L', led);
+  gonder('C', r, g, b);
+}
+
+['#ff0000', '#ff5000', '#ffc000', '#80ff00', '#00ff00', '#00ffa0',
+ '#00ffff', '#0060ff', '#0000ff', '#8000ff', '#ff00aa', '#ffffff'].forEach(hex => {
+  const b = document.createElement('button');
+  b.style.background = hex;
+  b.onclick = () => renkSec(...[1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)));
+  $('hazir').appendChild(b);
+});
+
+const palet = $('palet'), nokta = $('nokta');
+function sec(e) {
+  const k = palet.getBoundingClientRect(), R = k.width / 2;
+  let x = e.clientX - k.left - R, y = e.clientY - k.top - R;
+  const u = Math.hypot(x, y);
+  if (u > R) { x *= R / u; y *= R / u; }
+  nokta.style.left = (R + x - 14) + 'px';
+  nokta.style.top = (R + y - 14) + 'px';
+  renkSec(...tondan((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, Math.min(1, u / R)));
+}
+function tondan(h, s = 1) {
+  return [5, 3, 1].map(n => {
+    const a = (n + h / 60) % 6;
+    return Math.round(255 * (1 - s * Math.max(0, Math.min(a, 4 - a, 1))));
+  });
+}
+palet.onpointerdown = e => { palet.setPointerCapture(e.pointerId); sec(e); };
+palet.onpointermove = e => { if (e.buttons) sec(e); };
+
+$('hiz').oninput = e => { hiz = +e.target.value; gonder('S', hiz); };
+$('parlak').oninput = e => { parlak = +e.target.value; gonder('P', parlak); };
+
+// Ekrandaki iki topta desenin önizlemesi
+let parti = [0, 180], partiAdim = 0;
+setInterval(() => {
+  faz += hiz * 0.016;
+  if (Math.floor(faz / 1.2) !== partiAdim) {
+    partiAdim = Math.floor(faz / 1.2);
+    parti = [Math.random() * 360, Math.random() * 360];
+  }
+  for (let l = 0; l < 2; l++) {
+    let c = renk[l], g = 1;
+    const d = (Math.sin(faz) + 1) / 2, p = faz % 6;
+    if (mod === 1) c = tondan((faz * 40 + l * 120) % 360);
+    if (mod === 2) g = d;
+    if (mod === 3) g = l ? 1 - d : d;
+    if (mod === 4) { c = l ? [0, 0, 255] : [255, 0, 0]; g = Math.floor(faz / 1.5) % 2 === l && Math.floor(faz * 4) % 2 === 0 ? 1 : 0; }
+    if (mod === 5) g = Math.floor(faz * 2) % 2;
+    if (mod === 6) g = p < .5 || (p > 1 && p < 1.5) ? 1 : .05;
+    if (mod === 7) { c = [255, 110, 0]; g = .5 + Math.random() * .5; }
+    if (mod === 8) { const w = (Math.sin(faz + l * 2) + 1) / 2; c = [0, 30 + 200 * w, 255 - 80 * w]; }
+    if (mod === 9) c = tondan(parti[l]);
+    if (mod === 10) g = 0;
+    const s = `rgb(${c.map(v => Math.round(v * g * parlak / 100)).join(',')})`;
+    $('t' + l).style.background = s;
+    $('t' + l).style.boxShadow = `0 0 28px 6px ${s}`;
+  }
+}, 30);
+</script>
+</body>
+</html>
