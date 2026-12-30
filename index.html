@@ -95,6 +95,14 @@
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 30px; background: #fff;
     box-shadow: 0 0 12px var(--y); }
 
+  .hararet { padding: 10px 12px; margin-top: 8px; }
+  .hararet div { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: 3px; }
+  .hararet output { font-size: 28px; color: var(--y); letter-spacing: 0; }
+  .olcek { height: 10px; margin-top: 8px; background: #06200f; }
+  .olcek i { display: block; height: 100%; width: 0; background: var(--y); transition: width .4s; }
+  .hararet.sicak { border-color: #ff3050; animation: nabiz 1s steps(2) infinite; }
+  .hararet.sicak output { color: #ff3050; } .hararet.sicak .olcek i { background: #ff3050; }
+
   #kayit { margin-top: 10px; padding: 8px 10px; font-size: 10px; line-height: 1.6; color: #3fae66; height: 66px; overflow: hidden; }
   nav { position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom));
     max-width: 402px; margin: 0 auto; display: flex; padding: 5px; gap: 5px; }
@@ -154,6 +162,11 @@
     <button id="baglan">BAĞLAN</button>
   </div>
 
+  <div class="cam hararet" id="hararet">
+    <div>HARARET <output id="derece">--</output></div>
+    <div class="olcek"><i id="seviye"></i></div>
+  </div>
+
   <div class="cekirdekler">
     <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>LED_01<em id="d0"></em></span></button>
     <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>LED_02<em id="d1"></em></span></button>
@@ -185,7 +198,19 @@
 <script>
 const SERVIS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const RX     = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const TX     = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const UYARI = 105;   // bu dereceden sonra kırmızı yanıp söner
+const EN_COK = 150;  // göstergenin sonu (°C)
 const $ = id => document.getElementById(id);
+let sonVeri = 0;
+function hararetGoster(t) {
+  const var_ = Number.isFinite(t);
+  $('derece').textContent = var_ ? Math.round(t) + '°C' : '--';
+  $('seviye').style.width = var_ ? Math.max(0, Math.min(100, t / EN_COK * 100)) + '%' : '0';
+  $('hararet').classList.toggle('sicak', var_ && t >= UYARI);
+}
+// 3 saniye veri gelmezse eski değeri gösterme
+setInterval(() => { if (Date.now() - sonVeri > 3000) hararetGoster(NaN); }, 1000);
 // Alttaki işlem kaydı
 function kaydet(t) {
   const d = document.createElement('div');
@@ -224,7 +249,14 @@ $('baglan').onclick = async () => {
     };
     durum('BAĞLANIYOR...');
     const sunucu = await cihaz.gatt.connect();
-    rx = await (await sunucu.getPrimaryService(SERVIS)).getCharacteristic(RX);
+    const servis = await sunucu.getPrimaryService(SERVIS);
+    rx = await servis.getCharacteristic(RX);
+    const tx = await servis.getCharacteristic(TX);
+    tx.addEventListener('characteristicvaluechanged', e => {
+      sonVeri = Date.now();
+      hararetGoster(parseFloat(new TextDecoder().decode(e.target.value)));
+    });
+    await tx.startNotifications();
     durum('SİSTEM HAZIR');
     document.body.classList.add('bagli');
     gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
