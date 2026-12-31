@@ -191,7 +191,9 @@
     <button class="cam" id="renkler">RENKLER</button>
     <div class="halka" id="halka"><div id="palet"><div id="nokta"></div></div></div>
     <div class="cam ayar" style="margin-top:10px"><div>KART EKRANI</div>
-      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button><button>GÖZ</button></div></div>
+      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button><button>GÖZ</button></div>
+      <label style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;letter-spacing:3px">GÖZ RENGİ
+        <input type="color" id="gozRenk" value="#00ffff" style="width:90px;height:36px;background:none;border:1px solid var(--k)"></label></div>
   </section>
 
   <section id="s1"><div class="desenler" id="modlar"></div></section>
@@ -358,6 +360,7 @@ $('baglan').onclick = async () => {
     document.body.classList.add('bagli');
     gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
     bantGonder();
+    gozGonder();
     const z = new Date(); gonder('T', z.getHours(), z.getMinutes(), z.getSeconds());
   } catch (e) {
     durum('BAĞLANAMADI');
@@ -461,6 +464,14 @@ palet.onpointermove = e => { if (e.buttons) sec(e); };
     kaydet('kart ekranı: ' + b.textContent);
   };
 });
+
+// Göz rengi: telefonda saklanır, karta gönderilir
+try { $('gozRenk').value = localStorage.getItem('goz') || '#00ffff'; } catch (e) {}
+const gozGonder = () => gonder('G', ...[1, 3, 5].map(i => parseInt($('gozRenk').value.substr(i, 2), 16)));
+$('gozRenk').oninput = () => {
+  try { localStorage.setItem('goz', $('gozRenk').value); } catch (e) {}
+  gozGonder();
+};
 
 // Ayarlar
 function cubuk(id) {
