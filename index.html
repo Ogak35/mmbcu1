@@ -100,9 +100,16 @@
   .hararet output { font-size: 28px; color: var(--y); letter-spacing: 0; }
   .olcek { height: 10px; margin-top: 8px; background: #06200f; }
   .olcek i { display: block; height: 100%; width: 0; background: var(--y); transition: width .4s; }
-  .hararet.sicak { border-color: #ff3050; animation: nabiz 1s steps(2) infinite; }
-  .hararet.sicak output { color: #ff3050; } .hararet.sicak .olcek i { background: #ff3050; }
-
+  .hararet.yanson { animation: nabiz 1s steps(2) infinite; }
+  #etiket { margin-left: 8px; letter-spacing: 2px; }
+  .hararet div span { flex: 1; }
+  .ayar .bant { display: grid; letter-spacing: 0; grid-template-columns: 62px 44px 1fr 30px; gap: 6px; margin-top: 12px; align-items: center; }
+  .bant input, .bant button, #bantEkle { height: 36px; background: #06200f; color: #c9ffdc; border: 1px solid var(--k);
+    border-radius: 0; font: 700 16px ui-monospace, Menlo, monospace; min-width: 0; width: 100%; }
+  .bant input { padding: 0 6px; user-select: text; -webkit-user-select: text; }
+  .bant input[type=color] { padding: 2px; }
+  .bant label { grid-column: 1 / -1; font-size: 10px; color: #3fae66; }
+  #bantEkle { margin-top: 14px; font-size: 11px; letter-spacing: 3px; color: var(--y); }
   #kayit { margin-top: 10px; padding: 8px 10px; font-size: 10px; line-height: 1.6; color: #3fae66; height: 66px; overflow: hidden; }
   nav { position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom));
     max-width: 402px; margin: 0 auto; display: flex; padding: 5px; gap: 5px; }
@@ -163,13 +170,13 @@
   </div>
 
   <div class="cam hararet" id="hararet">
-    <div>HARARET <output id="derece">--</output></div>
+    <div><span>HARARET<b id="etiket"></b></span><output id="derece">--</output></div>
     <div class="olcek"><i id="seviye"></i></div>
   </div>
 
   <div class="cekirdekler">
-    <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>LED_01<em id="d0"></em></span></button>
-    <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>LED_02<em id="d1"></em></span></button>
+    <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>SOL<em id="d0"></em></span></button>
+    <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>SAĞ<em id="d1"></em></span></button>
   </div>
   <button id="ikisi">ÇİFT KANAL ▼</button>
 
@@ -186,6 +193,9 @@
       <input type="range" id="hiz" min="1" max="10" value="5"></div>
     <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
       <input type="range" id="parlak" min="0" max="100" value="100"></div>
+    <div class="cam ayar"><div>HARARET AYARI</div>
+      <div id="bantlar" style="display:block"></div>
+      <button id="bantEkle">+ ARALIK EKLE</button></div>
   </section>
 
   <div class="cam" id="kayit"></div>
@@ -199,16 +209,71 @@
 const SERVIS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const RX     = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const TX     = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const UYARI = 105;   // bu dereceden sonra kırmızı yanıp söner
-const EN_COK = 150;  // göstergenin sonu (°C)
 const $ = id => document.getElementById(id);
-let sonVeri = 0;
+let sonVeri = 0, sonDerece = NaN;
+
+// Her aralık kendi derecesinden başlar, bir sonrakine kadar sürer
+const ILK_BANTLAR = [
+  { d: 0,   renk: '#00aaff', ad: 'SOĞUK',  yanson: false },
+  { d: 60,  renk: '#00ff66', ad: 'NORMAL', yanson: false },
+  { d: 105, renk: '#ff3050', ad: 'SICAK',  yanson: true }
+];
+let bantlar = ILK_BANTLAR.map(x => ({ ...x }));
+try {
+  const k = JSON.parse(localStorage.getItem('bantlar'));
+  if (Array.isArray(k) && k.length) bantlar = k;
+} catch (e) {}
+
 function hararetGoster(t) {
+  sonDerece = t;
   const var_ = Number.isFinite(t);
+  const sirali = [...bantlar].sort((x, y) => x.d - y.d);
+  // en düşük aralığın altındaki değerler de ilk aralığa sayılır
+  const bant = var_ ? [...sirali].reverse().find(x => t >= x.d) || sirali[0] : null;
+  const enCok = Math.max(150, sirali[sirali.length - 1].d + 20);
   $('derece').textContent = var_ ? Math.round(t) + '°C' : '--';
-  $('seviye').style.width = var_ ? Math.max(0, Math.min(100, t / EN_COK * 100)) + '%' : '0';
-  $('hararet').classList.toggle('sicak', var_ && t >= UYARI);
+  $('seviye').style.width = var_ ? Math.max(0, Math.min(100, t / enCok * 100)) + '%' : '0';
+  $('seviye').style.background = bant ? bant.renk : '';
+  $('etiket').textContent = bant ? bant.ad : '';
+  $('etiket').style.color = bant ? bant.renk : '';
+  $('hararet').style.borderColor = bant ? bant.renk : '';
+  $('hararet').classList.toggle('yanson', !!bant && bant.yanson);
 }
+
+function bantKaydet() {
+  try { localStorage.setItem('bantlar', JSON.stringify(bantlar)); } catch (e) {}
+  hararetGoster(sonDerece);
+}
+
+function bantCiz() {
+  $('bantlar').textContent = '';
+  bantlar.sort((x, y) => x.d - y.d);
+  bantlar.forEach((x, i) => {
+    const satir = document.createElement('div');
+    satir.className = 'bant';
+    satir.innerHTML = '<input type="number" inputmode="numeric" aria-label="başlangıç derecesi">' +
+      '<input type="color" aria-label="renk"><input type="text" maxlength="10" placeholder="İSİM">' +
+      '<button aria-label="sil">✕</button><label><input type="checkbox" style="width:auto;height:auto"> yanıp sönsün</label>';
+    const [derece, renkKutu, ad, yanson] = satir.querySelectorAll('input');
+    derece.value = x.d; renkKutu.value = x.renk; ad.value = x.ad; yanson.checked = x.yanson;
+    derece.oninput = () => { if (derece.value !== '') { x.d = +derece.value; bantKaydet(); } };
+    derece.onchange = () => setTimeout(bantCiz, 200);
+    renkKutu.oninput = () => { x.renk = renkKutu.value; bantKaydet(); };
+    ad.oninput = () => { x.ad = ad.value; bantKaydet(); };
+    yanson.onchange = () => { x.yanson = yanson.checked; bantKaydet(); };
+    satir.querySelector('button').onclick = () => {
+      if (bantlar.length === 1) return;
+      bantlar.splice(i, 1); bantKaydet(); bantCiz();
+    };
+    $('bantlar').appendChild(satir);
+  });
+}
+$('bantEkle').onclick = () => {
+  if (bantlar.length >= 8) return;
+  bantlar.push({ d: Math.max(...bantlar.map(x => x.d)) + 10, renk: '#ffd000', ad: '', yanson: false });
+  bantKaydet(); bantCiz();
+};
+bantCiz();
 // 3 saniye veri gelmezse eski değeri gösterme
 setInterval(() => { if (Date.now() - sonVeri > 3000) hararetGoster(NaN); }, 1000);
 // Alttaki işlem kaydı
