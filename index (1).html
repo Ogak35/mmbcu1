@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Ogak's</title>
+<style>
+  :root { --a: rgb(255,0,60); --b: rgb(0,90,255); --y: #00ff66; --k: #00ff6638; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
+      user-select: none; -webkit-user-select: none; }
+  html, body { background: #000; color: #c9ffdc; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  #fon { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .6; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 8;
+    background: repeating-linear-gradient(transparent 0 2px, #0004 2px 3px); }
+  main { position: relative; z-index: 1; max-width: 430px; margin: 0 auto;
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom)); }
+
+  .ust { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 1px; color: #3fae66; }
+  h1 { text-align: center; font-size: 42px; letter-spacing: 8px; color: #fff; margin: 4px 0 0;
+    text-shadow: -2px 0 #ff0050, 2px 0 #00c8ff, 0 0 18px var(--y); animation: bozul 3.5s infinite; }
+  @keyframes bozul { 0%, 92%, 100% { transform: none; } 93% { transform: translateX(-4px) skewX(20deg); }
+    95% { transform: translateX(4px) skewX(-12deg); } 97% { transform: translateX(-2px); } }
+  .alt { text-align: center; font-size: 9px; letter-spacing: 5px; color: #3fae66; margin-bottom: 8px; }
+
+  .cam { position: relative; background: #000d07d9; border: 1px solid var(--k); }
+  .cam::before, .cam::after { content: ''; position: absolute; width: 9px; height: 9px; pointer-events: none;
+    border: 2px solid var(--y); }
+  .cam::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .cam::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  button { font: 700 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: inherit; border: 0; background: none; }
+
+  .durumCubugu { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; }
+  #durum { font-size: 11px; display: flex; align-items: center; gap: 8px; }
+  #durum i { width: 8px; height: 8px; background: #ff3050; box-shadow: 0 0 8px #ff3050; animation: nabiz 1s steps(2) infinite; }
+  .bagli #durum i { background: var(--y); box-shadow: 0 0 10px var(--y); }
+  @keyframes nabiz { 50% { opacity: .2; } }
+  #baglan { padding: 10px 16px; letter-spacing: 2px; color: var(--y); border: 1px solid var(--y);
+    box-shadow: inset 0 0 12px var(--k), 0 0 10px var(--k); }
+
+  .cekirdekler { display: flex; gap: 10px; margin: 8px 0; }
+  .cekirdek { flex: 1; display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left; opacity: .5; }
+  .cekirdek.secili { opacity: 1; border-color: var(--y); }
+  .top { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+  .cekirdek span { font-size: 11px; letter-spacing: 2px; }
+  .cekirdek em { display: block; font-style: normal; font-size: 9px; color: #3fae66; letter-spacing: 0; margin-top: 3px; }
+  #ikisi { display: block; width: 100%; padding: 7px; margin-bottom: 8px; border: 1px solid var(--k);
+    background: #000d07d9; letter-spacing: 4px; font-size: 10px; }
+  #ikisi.secili { border-color: var(--y); color: var(--y); box-shadow: inset 0 0 14px var(--k); }
+
+  section { display: none; }
+  section.acik { display: block; animation: gir .35s steps(6); }
+  @keyframes gir { from { clip-path: inset(0 0 100% 0); } }
+
+  .hazir { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; }
+  .hazir button { height: 42px; border: 1px solid #ffffff30; }
+  .hazir button:active { transform: scale(.9); filter: brightness(1.7); }
+  #renkler { display: block; width: 100%; margin-top: 10px; padding: 14px; letter-spacing: 8px; color: var(--y); }
+  #renkler.secili { background: #00ff6622; }
+  .halka { width: min(250px, 72vw); aspect-ratio: 1; margin: 0 auto; position: relative; height: 0; opacity: 0;
+    visibility: hidden; transform: rotate(-720deg) scale(0);
+    transition: transform .8s cubic-bezier(.2,.8,.2,1.15), opacity .4s, height .5s, margin .5s, visibility .8s; }
+  .halka.acik { height: min(250px, 72vw); margin: 16px auto; opacity: 1; visibility: visible; transform: none; }
+  .halka::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(var(--y) 0 1deg, transparent 1deg 5deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 90%, #000 91%);
+    mask: radial-gradient(closest-side, transparent 90%, #000 91%); animation: don 30s linear infinite; }
+  @keyframes don { to { transform: rotate(360deg); } }
+  #palet { position: absolute; inset: 9%; border-radius: 50%; touch-action: none; box-shadow: 0 0 30px var(--a);
+    background: radial-gradient(circle closest-side, #fff, transparent),
+                conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  #nokta { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border: 3px solid #fff;
+    border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px #000a; }
+
+  .desenler { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .desen { display: flex; align-items: center; justify-content: space-between; padding: 13px 12px; text-align: left; }
+  .desen b { font-size: 9px; color: #3fae66; margin-right: 8px; }
+  .desen small { font-size: 11px; letter-spacing: 1px; flex: 1; }
+  .desen u { display: flex; align-items: flex-end; gap: 2px; height: 16px; text-decoration: none; }
+  .desen u i { width: 3px; height: 4px; background: #3fae66; }
+  .desen.secili { border-color: var(--y); background: #00ff6622; box-shadow: 0 0 14px var(--k); }
+  .desen.secili u i { background: var(--y); animation: eq .7s ease-in-out infinite alternate; }
+  .desen u i:nth-child(2) { animation-delay: -.3s; } .desen u i:nth-child(3) { animation-delay: -.55s; }
+  .desen u i:nth-child(4) { animation-delay: -.15s; }
+  @keyframes eq { to { height: 16px; } }
+
+  .ayar { padding: 14px; margin-bottom: 10px; }
+  .ayar div { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: 3px; }
+  .ayar output { font-size: 28px; color: var(--y); }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; margin-top: 12px; outline: 0;
+    background: linear-gradient(var(--y), var(--y)) no-repeat #06200f; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 30px; background: #fff;
+    box-shadow: 0 0 12px var(--y); }
+
+  .hararet { padding: 10px 12px; margin-top: 8px; }
+  .hararet div { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: 3px; }
+  .hararet output { font-size: 28px; color: var(--y); letter-spacing: 0; }
+  .olcek { height: 10px; margin-top: 8px; background: #06200f; }
+  .olcek i { display: block; height: 100%; width: 0; background: var(--y); transition: width .4s; }
+  .hararet.yanson { animation: nabiz 1s steps(2) infinite; }
+  #etiket { margin-left: 8px; letter-spacing: 2px; }
+  .hararet div span { flex: 1; }
+  .ayar .bant { display: grid; letter-spacing: 0; grid-template-columns: 62px 44px 1fr 30px; gap: 6px; margin-top: 12px; align-items: center; }
+  .bant input, .bant button, #bantEkle { height: 36px; background: #06200f; color: #c9ffdc; border: 1px solid var(--k);
+    border-radius: 0; font: 700 16px ui-monospace, Menlo, monospace; min-width: 0; width: 100%; }
+  .bant input { padding: 0 6px; user-select: text; -webkit-user-select: text; }
+  .bant input[type=color] { padding: 2px; }
+  .bant label { grid-column: 1 / -1; font-size: 10px; color: #3fae66; }
+  #bantEkle { margin-top: 14px; font-size: 11px; letter-spacing: 3px; color: var(--y); }
+  #kayit { margin-top: 10px; padding: 8px 10px; font-size: 10px; line-height: 1.6; color: #3fae66; height: 66px; overflow: hidden; }
+  nav { position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom));
+    max-width: 402px; margin: 0 auto; display: flex; padding: 5px; gap: 5px; }
+  nav.cam { position: fixed; }
+  nav button { flex: 1; padding: 13px 0; letter-spacing: 3px; color: #3fae66; }
+  nav button.secili { background: var(--y); color: #000; }
+
+  #acilis { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; animation: kapan .4s 2.1s forwards; }
+  #acilis p { font-size: 11px; line-height: 2; color: var(--y); width: 240px; }
+  #acilis p span { display: block; opacity: 0; animation: belir 0s forwards; }
+  @keyframes belir { to { opacity: 1; } }
+  @keyframes kapan { to { opacity: 0; visibility: hidden; } }
+
+  #logo { position: relative; }
+  #logo h1 { position: relative; }
+  #logo h1::before, #logo h1::after { content: attr(data-t); position: absolute; inset: 0; opacity: 0; }
+  #logo h1::before { color: #ff0050; } #logo h1::after { color: #00e5ff; }
+  #logo.boz h1 { animation: sars .12s steps(2) infinite; }
+  #logo.boz h1::before { opacity: .9; animation: dilimA .25s steps(3) infinite; }
+  #logo.boz h1::after { opacity: .9; animation: dilimB .2s steps(3) infinite; }
+  #kar { position: absolute; left: 10%; top: 0; width: 80%; height: 100%; opacity: 0; pointer-events: none;
+    image-rendering: pixelated; mix-blend-mode: screen;
+    -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent); }
+  #logo.boz #kar { opacity: .75; }
+  @keyframes sars { 0% { transform: translate(-3px, 1px) skewX(10deg); } 50% { transform: translate(4px, -1px) skewX(-14deg); } }
+  @keyframes dilimA { 0% { clip-path: inset(0 0 68% 0); transform: translateX(-9px); }
+    33% { clip-path: inset(40% 0 35% 0); transform: translateX(8px); }
+    66% { clip-path: inset(72% 0 2% 0); transform: translateX(-6px); } }
+  @keyframes dilimB { 0% { clip-path: inset(62% 0 10% 0); transform: translateX(9px); }
+    33% { clip-path: inset(12% 0 64% 0); transform: translateX(-8px); }
+    66% { clip-path: inset(48% 0 28% 0); transform: translateX(6px); } }
+  .hazir { grid-template-columns: repeat(6, 1fr); gap: 7px; max-height: 0; padding: 0 10px; opacity: 0;
+    visibility: hidden; overflow: hidden; transform: rotate(-720deg) scale(0);
+    transition: transform .8s cubic-bezier(.2,.8,.2,1.15), max-height .6s, padding .5s, opacity .5s, visibility .8s; }
+  .hazir.acik { max-height: 320px; padding: 10px; opacity: 1; visibility: visible; transform: none; }
+  .hazir:not(.acik) { border-width: 0; } .hazir:not(.acik)::before, .hazir:not(.acik)::after { display: none; }
+  .hazir button { width: auto; height: 34px; justify-self: stretch; }
+  .hazir:not(.acik) + #renkler { margin-top: 0; }
+</style>
+</head>
+<body>
+<div id="acilis"><h1>OGAK'S</h1><p>
+  <span style="animation-delay:.4s">&gt; sistem başlatılıyor...</span>
+  <span style="animation-delay:.9s">&gt; RGB modülleri yüklendi</span>
+  <span style="animation-delay:1.4s">&gt; BLE arayüzü hazır</span>
+  <span style="animation-delay:1.8s">&gt; ERİŞİM ONAYLANDI</span></p></div>
+<canvas id="fon"></canvas>
+
+<main>
+  <div class="ust"><span>SYS://ESP32-C6</span><span id="saat"></span><span>BLE 5</span></div>
+  <div id="logo"><h1 data-t="OGAK'S">OGAK'S</h1><canvas id="kar" width="140" height="30"></canvas></div>
+  <p class="alt">RGB CONTROL UNIT</p>
+
+  <div class="cam durumCubugu">
+    <span id="durum"><i></i><span id="yazi">BAĞLI DEĞİL</span></span>
+    <button id="baglan">BAĞLAN</button>
+  </div>
+
+  <div class="cam hararet" id="hararet">
+    <div><span>HARARET<b id="etiket"></b></span><output id="derece">--</output></div>
+    <div class="olcek"><i id="seviye"></i></div>
+  </div>
+
+  <div class="cekirdekler">
+    <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>SOL<em id="d0"></em></span></button>
+    <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>SAĞ<em id="d1"></em></span></button>
+  </div>
+  <button id="ikisi">ÇİFT KANAL ▼</button>
+
+  <section id="s0" class="acik">
+    <div class="cam hazir" id="hazir"></div>
+    <button class="cam" id="renkler">RENKLER</button>
+    <div class="halka" id="halka"><div id="palet"><div id="nokta"></div></div></div>
+  </section>
+
+  <section id="s1"><div class="desenler" id="modlar"></div></section>
+
+  <section id="s2">
+    <div class="cam ayar"><div>HIZ <output id="hizYazi">5</output></div>
+      <input type="range" id="hiz" min="1" max="10" value="5"></div>
+    <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
+      <input type="range" id="parlak" min="0" max="100" value="100"></div>
+    <div class="cam ayar"><div>HARARET AYARI</div>
+      <div id="bantlar" style="display:block"></div>
+      <button id="bantEkle">+ ARALIK EKLE</button></div>
+  </section>
+
+  <div class="cam" id="kayit"></div>
+</main>
+
+<nav class="cam" id="menu">
+  <button class="secili">RENK</button><button>DESEN</button><button>AYAR</button>
+</nav>
+
+<script>
+const SERVIS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX     = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const TX     = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $ = id => document.getElementById(id);
+let sonVeri = 0, sonDerece = NaN;
+
+// Her aralık kendi derecesinden başlar, bir sonrakine kadar sürer
+const ILK_BANTLAR = [
+  { d: 0,   renk: '#00aaff', ad: 'SOĞUK',  yanson: false },
+  { d: 60,  renk: '#00ff66', ad: 'NORMAL', yanson: false },
+  { d: 105, renk: '#ff3050', ad: 'SICAK',  yanson: true }
+];
+let bantlar = ILK_BANTLAR.map(x => ({ ...x }));
+try {
+  const k = JSON.parse(localStorage.getItem('bantlar'));
+  if (Array.isArray(k) && k.length) bantlar = k;
+} catch (e) {}
+
+function hararetGoster(t) {
+  sonDerece = t;
+  const var_ = Number.isFinite(t);
+  const sirali = [...bantlar].sort((x, y) => x.d - y.d);
+  // en düşük aralığın altındaki değerler de ilk aralığa sayılır
+  const bant = var_ ? [...sirali].reverse().find(x => t >= x.d) || sirali[0] : null;
+  const enCok = Math.max(150, sirali[sirali.length - 1].d + 20);
+  $('derece').textContent = var_ ? Math.round(t) + '°C' : '--';
+  $('seviye').style.width = var_ ? Math.max(0, Math.min(100, t / enCok * 100)) + '%' : '0';
+  $('seviye').style.background = bant ? bant.renk : '';
+  $('etiket').textContent = bant ? bant.ad : '';
+  $('etiket').style.color = bant ? bant.renk : '';
+  $('hararet').style.borderColor = bant ? bant.renk : '';
+  $('hararet').classList.toggle('yanson', !!bant && bant.yanson);
+}
+
+function bantKaydet() {
+  try { localStorage.setItem('bantlar', JSON.stringify(bantlar)); } catch (e) {}
+  hararetGoster(sonDerece);
+}
+
+function bantCiz() {
+  $('bantlar').textContent = '';
+  bantlar.sort((x, y) => x.d - y.d);
+  bantlar.forEach((x, i) => {
+    const satir = document.createElement('div');
+    satir.className = 'bant';
+    satir.innerHTML = '<input type="number" inputmode="numeric" aria-label="başlangıç derecesi">' +
+      '<input type="color" aria-label="renk"><input type="text" maxlength="20" placeholder="İSİM">' +
+      '<button aria-label="sil">✕</button><label><input type="checkbox" style="width:auto;height:auto"> yanıp sönsün</label>';
+    const [derece, renkKutu, ad, yanson] = satir.querySelectorAll('input');
+    derece.value = x.d; renkKutu.value = x.renk; ad.value = x.ad; yanson.checked = x.yanson;
+    derece.oninput = () => { if (derece.value !== '') { x.d = +derece.value; bantKaydet(); } };
+    derece.onchange = () => setTimeout(bantCiz, 200);
+    renkKutu.oninput = () => { x.renk = renkKutu.value; bantKaydet(); };
+    ad.oninput = () => { x.ad = ad.value; bantKaydet(); };
+    yanson.onchange = () => { x.yanson = yanson.checked; bantKaydet(); };
+    satir.querySelector('button').onclick = () => {
+      if (bantlar.length === 1) return;
+      bantlar.splice(i, 1); bantKaydet(); bantCiz();
+    };
+    $('bantlar').appendChild(satir);
+  });
+}
+$('bantEkle').onclick = () => {
+  if (bantlar.length >= 8) return;
+  bantlar.push({ d: Math.max(...bantlar.map(x => x.d)) + 10, renk: '#ffd000', ad: '', yanson: false });
+  bantKaydet(); bantCiz();
+};
+bantCiz();
+// 3 saniye veri gelmezse eski değeri gösterme
+setInterval(() => { if (Date.now() - sonVeri > 3000) hararetGoster(NaN); }, 1000);
+// Alttaki işlem kaydı
+function kaydet(t) {
+  const d = document.createElement('div');
+  d.textContent = '> ' + t;
+  $('kayit').appendChild(d);
+  while ($('kayit').children.length > 3) $('kayit').firstChild.remove();
+}
+const durum = t => { $('yazi').textContent = t; kaydet(t); };
+
+let rx = null, zincir = Promise.resolve();
+let led = 2, mod = 0, hiz = 5, parlak = 100, faz = 0;
+const renk = [[255, 0, 60], [0, 90, 255]];
+const bekleyen = {};
+
+// Aynı komuttan yalnızca en sonuncuyu gönderir
+function gonder(harf, ...veri) {
+  const yeni = !(harf in bekleyen);
+  bekleyen[harf] = veri;
+  if (yeni) setTimeout(() => {
+    const paket = [33, harf.charCodeAt(0), ...bekleyen[harf]];
+    delete bekleyen[harf];
+    paket.push(~paket.reduce((a, b) => a + b, 0) & 255);
+    zincir = zincir.then(() => rx && rx.writeValue(new Uint8Array(paket)))
+                   .catch(e => durum('HATA: ' + e.message));
+  }, 60);
+}
+
+$('baglan').onclick = async () => {
+  if (!navigator.bluetooth) return durum('BLUEFY İLE AÇ');
+  try {
+    const cihaz = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'ESP32-RGB' }], optionalServices: [SERVIS]
+    });
+    cihaz.ongattserverdisconnected = () => {
+      rx = null; durum('BAĞLANTI KOPTU'); document.body.classList.remove('bagli');
+    };
+    durum('BAĞLANIYOR...');
+    const sunucu = await cihaz.gatt.connect();
+    const servis = await sunucu.getPrimaryService(SERVIS);
+    rx = await servis.getCharacteristic(RX);
+    const tx = await servis.getCharacteristic(TX);
+    tx.addEventListener('characteristicvaluechanged', e => {
+      sonVeri = Date.now();
+      hararetGoster(parseFloat(new TextDecoder().decode(e.target.value)));
+    });
+    await tx.startNotifications();
+    durum('SİSTEM HAZIR');
+    document.body.classList.add('bagli');
+    gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
+  } catch (e) {
+    durum('BAĞLANAMADI');
+  }
+};
+
+// LED seçimi
+function ledSec(n) {
+  led = n;
+  document.querySelectorAll('.cekirdek').forEach(b => b.classList.toggle('secili', n === 2 || +b.dataset.n === n));
+  $('ikisi').classList.toggle('secili', n === 2);
+  gonder('L', n);
+}
+document.querySelectorAll('.cekirdek').forEach(b => b.onclick = () => ledSec(+b.dataset.n));
+$('ikisi').onclick = () => {
+  ledSec(2);
+  const acik = $('hazir').classList.toggle('acik');
+  $('ikisi').textContent = acik ? 'ÇİFT KANAL ▲' : 'ÇİFT KANAL ▼';
+  // renk kutuları RENK sekmesinde
+  if (acik) $('menu').children[0].click();
+  kaydet(acik ? 'renk penceresi açıldı' : 'renk penceresi kapandı');
+};
+
+// Alt menü
+[...$('menu').children].forEach((b, i) => b.onclick = () => {
+  [...$('menu').children].forEach((d, j) => {
+    d.classList.toggle('secili', i === j);
+    $('s' + j).classList.toggle('acik', i === j);
+  });
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// Desenler
+const desenler = ['SABİT','GÖKKUŞAĞI','NEFES','KAYAN','POLİS','FLAŞÖR','KALP','ALEV','OKYANUS','PARTİ','KAPAT'];
+function modGoster(n) {
+  [...$('modlar').children].forEach((b, i) => b.classList.toggle('secili', i === n));
+}
+desenler.forEach((ad, n) => {
+  const b = document.createElement('button');
+  b.className = 'cam desen';
+  b.innerHTML = `<b>${String(n).padStart(2, '0')}</b><small>${ad}</small><u><i></i><i></i><i></i><i></i></u>`;
+  b.onclick = () => { mod = n; modGoster(n); gonder('M', n); kaydet('desen: ' + ad); };
+  $('modlar').appendChild(b);
+});
+modGoster(0);
+
+// Renk
+function renkSec(r, g, b) {
+  for (let l = 0; l < 2; l++) if (led === 2 || led === l) renk[l] = [r, g, b];
+  if (mod === 1 || mod === 4 || mod >= 7) { mod = 0; modGoster(0); gonder('M', 0); }
+  gonder('L', led);
+  gonder('C', r, g, b);
+}
+const onalti = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const renkListesi = () => [
+  ...Array.from({ length: 24 }, (_, i) => onalti(tondan(i * 15))),
+  ...Array.from({ length: 11 }, (_, i) => onalti(tondan(i * 33, .5))),
+  '#ffffff'
+];
+renkListesi().forEach(hex => {
+  const b = document.createElement('button');
+  b.style.background = hex;
+  b.style.boxShadow = `0 0 8px ${hex}80`;
+  b.onclick = () => { renkSec(...[1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16))); kaydet('renk: ' + hex.toUpperCase()); };
+  $('hazir').appendChild(b);
+});
+
+function tondan(h, s = 1) {
+  return [5, 3, 1].map(n => {
+    const a = (n + h / 60) % 6;
+    return Math.round(255 * (1 - s * Math.max(0, Math.min(a, 4 - a, 1))));
+  });
+}
+// RENKLER düğmesi: paleti döndürerek aç / kapat
+$('renkler').onclick = () => {
+  const acik = $('halka').classList.toggle('acik');
+  $('renkler').classList.toggle('secili', acik);
+  kaydet(acik ? 'palet açıldı' : 'palet kapandı');
+  if (acik) setTimeout(() => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 550);
+};
+const palet = $('palet');
+function sec(e) {
+  const k = palet.getBoundingClientRect(), R = k.width / 2;
+  let x = e.clientX - k.left - R, y = e.clientY - k.top - R;
+  const u = Math.hypot(x, y);
+  if (u > R) { x *= R / u; y *= R / u; }
+  $('nokta').style.left = (50 + x / R * 50) + '%';
+  $('nokta').style.top = (50 + y / R * 50) + '%';
+  renkSec(...tondan((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, Math.min(1, u / R)));
+}
+palet.onpointerdown = e => { palet.setPointerCapture(e.pointerId); sec(e); };
+palet.onpointermove = e => { if (e.buttons) sec(e); };
+
+// Ayarlar
+function cubuk(id) {
+  const c = $(id);
+  c.style.backgroundSize = ((c.value - c.min) / (c.max - c.min) * 100) + '% 100%';
+  $(id + 'Yazi').textContent = c.value;
+}
+$('hiz').oninput = e => { hiz = +e.target.value; cubuk('hiz'); gonder('S', hiz); };
+$('parlak').oninput = e => { parlak = +e.target.value; cubuk('parlak'); gonder('P', parlak); };
+cubuk('hiz'); cubuk('parlak');
+
+// Matrix kod yağmuru, arada bazı sütunlar OGAK'S yazar
+const fon = $('fon'), ctx = fon.getContext('2d');
+const harfler = 'アイウエオカキクケコサシスセソタチツテト0123456789<>/{}#$';
+const sozler = ["OGAK'S", 'MERVE'];
+let W, H, sutun = [];
+function boyut() {
+  if (W === innerWidth && Math.abs(H - innerHeight) < 120) return;
+  W = fon.width = innerWidth; H = fon.height = innerHeight;
+  sutun = Array.from({ length: Math.ceil(W / 14) }, () => ({ y: -Math.random() * 60 | 0, k: -1 }));
+}
+addEventListener('resize', boyut); boyut();
+let parlayan = [];
+function yagmur() {
+  ctx.fillStyle = 'rgba(0,0,0,.09)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = 'bold 14px monospace';
+  sutun.forEach((q, i) => {
+    q.y++;
+    const yazi = q.k >= 0;
+    ctx.fillStyle = yazi ? '#fffbe0' : '#ffd000';
+    const harf = yazi ? q.soz[q.k++] : harfler[Math.random() * harfler.length | 0];
+    ctx.fillText(harf, i * 14, q.y * 14);
+    if (yazi) parlayan.push({ harf, x: i * 14, y: q.y * 14, omur: 45 });
+    if (yazi && q.k >= q.soz.length) q.k = -1;
+    if (q.k < 0 && q.y > 2 && Math.random() < .012) { q.k = 0; q.soz = sozler[Math.random() * 2 | 0]; }
+    if (q.y * 14 > H && Math.random() < .03) { q.y = 0; q.k = -1; }
+  });
+  ctx.fillStyle = '#fff6b0';
+  parlayan = parlayan.filter(p => p.omur-- > 0);
+  parlayan.forEach(p => ctx.fillText(p.harf, p.x, p.y));
+}
+setInterval(() => $('saat').textContent = new Date().toLocaleTimeString('tr-TR'), 1000);
+kaydet('arayüz hazır');
+
+// Logo: arada bir glitch + karıncalanma
+const kar = $('kar').getContext('2d'), nokta = kar.createImageData(140, 30);
+function karincala() {
+  for (let i = 0; i < nokta.data.length; i += 4) {
+    const v = Math.random() * 255;
+    nokta.data[i] = nokta.data[i + 1] = nokta.data[i + 2] = v;
+    nokta.data[i + 3] = Math.random() < .6 ? 255 : 0;
+  }
+  kar.putImageData(nokta, 0, 0);
+}
+function bozulma() {
+  const sure = 350 + Math.random() * 600;
+  $('logo').classList.add('boz');
+  const t = setInterval(karincala, 45);
+  karincala();
+  setTimeout(() => {
+    clearInterval(t);
+    $('logo').classList.remove('boz');
+    setTimeout(bozulma, 2500 + Math.random() * 4000);
+  }, sure);
+}
+setTimeout(bozulma, 3000);
+
+// Her karede: LED önizlemesi, arayüz rengi ve parçacıklar
+let parti = [0, 180], partiAdim = 0, onceki = 0;
+function ciz(t) {
+  requestAnimationFrame(ciz);
+  if (t - onceki < 30) return;
+  onceki = t;
+  faz += hiz * 0.016;
+  if (Math.floor(faz / 1.2) !== partiAdim) {
+    partiAdim = Math.floor(faz / 1.2);
+    parti = [Math.random() * 360, Math.random() * 360];
+  }
+  const tema = [];
+  for (let l = 0; l < 2; l++) {
+    let c = renk[l], g = 1;
+    const d = (Math.sin(faz) + 1) / 2, p = faz % 6;
+    if (mod === 1) c = tondan((faz * 40 + l * 120) % 360);
+    if (mod === 2) g = d;
+    if (mod === 3) g = l ? 1 - d : d;
+    if (mod === 4) { c = l ? [0, 0, 255] : [255, 0, 0];
+      g = Math.floor(faz / 1.5) % 2 === l && Math.floor(faz * 4) % 2 === 0 ? 1 : 0; }
+    if (mod === 5) g = Math.floor(faz * 2) % 2;
+    if (mod === 6) g = p < .5 || (p > 1 && p < 1.5) ? 1 : .05;
+    if (mod === 7) { c = [255, 110, 0]; g = .5 + Math.random() * .5; }
+    if (mod === 8) { const w = (Math.sin(faz + l * 2) + 1) / 2; c = [0, 30 + 200 * w, 255 - 80 * w]; }
+    if (mod === 9) c = tondan(parti[l]);
+    if (mod === 10) g = 0;
+    const s = `rgb(${c.map(v => Math.round(v * g * parlak / 100)).join(',')})`;
+    $('t' + l).style.background = s;
+    $('d' + l).textContent = 'RGB ' + c.map(v => String(Math.round(v * g)).padStart(3, '0')).join('.');
+    $('t' + l).style.boxShadow = `0 0 16px 3px ${s}`;
+    tema[l] = `rgb(${c.map(Math.round).join(',')})`;
+  }
+  document.documentElement.style.setProperty('--a', tema[0]);
+  document.documentElement.style.setProperty('--b', tema[1]);
+
+  yagmur();
+}
+requestAnimationFrame(ciz);
+</script>
+</body>
+</html>
