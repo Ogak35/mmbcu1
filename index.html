@@ -252,7 +252,7 @@ function bantCiz() {
     const satir = document.createElement('div');
     satir.className = 'bant';
     satir.innerHTML = '<input type="number" inputmode="numeric" aria-label="başlangıç derecesi">' +
-      '<input type="color" aria-label="renk"><input type="text" maxlength="10" placeholder="İSİM">' +
+      '<input type="color" aria-label="renk"><input type="text" maxlength="20" placeholder="İSİM">' +
       '<button aria-label="sil">✕</button><label><input type="checkbox" style="width:auto;height:auto"> yanıp sönsün</label>';
     const [derece, renkKutu, ad, yanson] = satir.querySelectorAll('input');
     derece.value = x.d; renkKutu.value = x.renk; ad.value = x.ad; yanson.checked = x.yanson;
