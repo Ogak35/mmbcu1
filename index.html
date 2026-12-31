@@ -194,7 +194,7 @@
     <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
       <input type="range" id="parlak" min="0" max="100" value="100"></div>
     <div class="cam ayar"><div>KART EKRANI</div>
-      <div id="ekranSec" style="gap:6px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button></div></div>
+      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button></div></div>
     <div class="cam ayar"><div>HARARET AYARI</div>
       <div id="bantlar" style="display:block"></div>
       <button id="bantEkle">+ ARALIK EKLE</button></div>
@@ -244,6 +244,7 @@ function hararetGoster(t) {
 
 function bantKaydet() {
   try { localStorage.setItem('bantlar', JSON.stringify(bantlar)); } catch (e) {}
+  bantGonder();
   hararetGoster(sonDerece);
 }
 
@@ -289,8 +290,31 @@ const durum = t => { $('yazi').textContent = t; kaydet(t); };
 
 let rx = null, zincir = Promise.resolve();
 let led = 2, mod = 0, hiz = 5, parlak = 100, faz = 0;
+// son desen, hız ve parlaklık telefonda da hatırlanır
+try {
+  const a = JSON.parse(localStorage.getItem('ayar'));
+  if (a) { mod = a.mod === 10 ? 0 : a.mod; hiz = a.hiz; parlak = a.parlak; }
+} catch (e) {}
+const ayarSakla = () => { try { localStorage.setItem('ayar', JSON.stringify({ mod, hiz, parlak })); } catch (e) {} };
 const renk = [[255, 100, 0], [255, 100, 0]];
 const bekleyen = {};
+
+// Hararet aralıklarını karta gönderir (kart ekranı Türkçe harf göstermez)
+let bantZaman = 0;
+const sade = t => t.toLocaleUpperCase('tr').replace(/[ÇĞİÖŞÜ]/g, c => 'CGIOSU'['ÇĞİÖŞÜ'.indexOf(c)])
+  .replace(/[^ -~]/g, '').slice(0, 20);
+function bantGonder() {
+  clearTimeout(bantZaman);
+  bantZaman = setTimeout(() => bantlar.forEach((x, i) => {
+    const d = Math.max(-100, Math.min(1000, Math.round(x.d)));
+    const paket = [33, 66, i, bantlar.length, d & 255, (d >> 8) & 255,
+      ...[1, 3, 5].map(j => parseInt(x.renk.substr(j, 2), 16)), x.yanson ? 1 : 0,
+      ...[...sade(x.ad)].map(c => c.charCodeAt(0))];
+    paket.push(~paket.reduce((a, b) => a + b, 0) & 255);
+    zincir = zincir.then(() => rx && rx.writeValue(new Uint8Array(paket)))
+                   .catch(e => durum('HATA: ' + e.message));
+  }), 300);
+}
 
 // Aynı komuttan yalnızca en sonuncuyu gönderir
 function gonder(harf, ...veri) {
@@ -327,6 +351,8 @@ $('baglan').onclick = async () => {
     durum('SİSTEM HAZIR');
     document.body.classList.add('bagli');
     gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
+    bantGonder();
+    const z = new Date(); gonder('T', z.getHours(), z.getMinutes(), z.getSeconds());
   } catch (e) {
     durum('BAĞLANAMADI');
   }
@@ -359,7 +385,7 @@ $('ikisi').onclick = () => {
 });
 
 // Desenler
-const desenler = ['SABİT','GÖKKUŞAĞI','NEFES','KAYAN','POLİS','FLAŞÖR','KALP','ALEV','OKYANUS','PARTİ','KAPAT'];
+const desenler = ['SABİT','GÖKKUŞAĞI','NEFES','KAYAN','POLİS','FLAŞÖR','KALP','ALEV','OKYANUS','PARTİ','KAPAT','KARA ŞİMŞEK','METEOR','DOLUM'];
 function modGoster(n) {
   [...$('modlar').children].forEach((b, i) => b.classList.toggle('secili', i === n));
 }
@@ -367,15 +393,15 @@ desenler.forEach((ad, n) => {
   const b = document.createElement('button');
   b.className = 'cam desen';
   b.innerHTML = `<b>${String(n).padStart(2, '0')}</b><small>${ad}</small><u><i></i><i></i><i></i><i></i></u>`;
-  b.onclick = () => { mod = n; modGoster(n); gonder('M', n); kaydet('desen: ' + ad); };
+  b.onclick = () => { mod = n; modGoster(n); ayarSakla(); gonder('M', n); kaydet('desen: ' + ad); };
   $('modlar').appendChild(b);
 });
-modGoster(0);
+modGoster(mod);
 
 // Renk
 function renkSec(r, g, b) {
   for (let l = 0; l < 2; l++) if (led === 2 || led === l) renk[l] = [r, g, b];
-  if (mod === 1 || mod === 4 || mod >= 7) { mod = 0; modGoster(0); gonder('M', 0); }
+  if (mod === 1 || mod === 4 || (mod >= 7 && mod <= 10)) { mod = 0; modGoster(0); gonder('M', 0); }
   gonder('L', led);
   gonder('C', r, g, b);
 }
@@ -436,8 +462,9 @@ function cubuk(id) {
   c.style.backgroundSize = ((c.value - c.min) / (c.max - c.min) * 100) + '% 100%';
   $(id + 'Yazi').textContent = c.value;
 }
-$('hiz').oninput = e => { hiz = +e.target.value; cubuk('hiz'); gonder('S', hiz); };
-$('parlak').oninput = e => { parlak = +e.target.value; cubuk('parlak'); gonder('P', parlak); };
+$('hiz').value = hiz; $('parlak').value = parlak;
+$('hiz').oninput = e => { hiz = +e.target.value; ayarSakla(); cubuk('hiz'); gonder('S', hiz); };
+$('parlak').oninput = e => { parlak = +e.target.value; ayarSakla(); cubuk('parlak'); gonder('P', parlak); };
 cubuk('hiz'); cubuk('parlak');
 
 // Matrix kod yağmuru, arada bazı sütunlar OGAK'S yazar
