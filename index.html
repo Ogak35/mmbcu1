@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#000000">
 <title>Ogak's</title>
 <style>
-  :root { --a: rgb(255,128,000); --b: rgb(255,128,000); --y: #00ff66; --k: #00ff6638; }
+  :root { --a: rgb(255,0,60); --b: rgb(0,90,255); --y: #00ff66; --k: #00ff6638; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
       user-select: none; -webkit-user-select: none; }
   html, body { background: #000; color: #c9ffdc; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -162,7 +162,7 @@
 <main>
   <div class="ust"><span>SYS://ESP32-C6</span><span id="saat"></span><span>BLE 5</span></div>
   <div id="logo"><h1 data-t="OGAK'S">OGAK'S</h1><canvas id="kar" width="140" height="30"></canvas></div>
-  <p class="alt">Umudunu Kesen Hayaline İhanet Eder !</p>
+  <p class="alt">RGB CONTROL UNIT</p>
 
   <div class="cam durumCubugu">
     <span id="durum"><i></i><span id="yazi">BAĞLI DEĞİL</span></span>
@@ -193,6 +193,8 @@
       <input type="range" id="hiz" min="1" max="10" value="5"></div>
     <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
       <input type="range" id="parlak" min="0" max="100" value="100"></div>
+    <div class="cam ayar"><div>KART EKRANI</div>
+      <div id="ekranSec" style="gap:6px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button></div></div>
     <div class="cam ayar"><div>HARARET AYARI</div>
       <div id="bantlar" style="display:block"></div>
       <button id="bantEkle">+ ARALIK EKLE</button></div>
@@ -252,7 +254,7 @@ function bantCiz() {
     const satir = document.createElement('div');
     satir.className = 'bant';
     satir.innerHTML = '<input type="number" inputmode="numeric" aria-label="başlangıç derecesi">' +
-      '<input type="color" aria-label="renk"><input type="text" maxlength="50" placeholder="İSİM">' +
+      '<input type="color" aria-label="renk"><input type="text" maxlength="20" placeholder="İSİM">' +
       '<button aria-label="sil">✕</button><label><input type="checkbox" style="width:auto;height:auto"> yanıp sönsün</label>';
     const [derece, renkKutu, ad, yanson] = satir.querySelectorAll('input');
     derece.value = x.d; renkKutu.value = x.renk; ad.value = x.ad; yanson.checked = x.yanson;
@@ -416,6 +418,17 @@ function sec(e) {
 }
 palet.onpointerdown = e => { palet.setPointerCapture(e.pointerId); sec(e); };
 palet.onpointermove = e => { if (e.buttons) sec(e); };
+
+// Kart ekranında hangi sayfa görünsün
+[...$('ekranSec').children].forEach((b, i) => {
+  b.style.cssText = 'flex:1;height:40px;border:1px solid var(--k)';
+  b.onclick = () => {
+    if (!rx) return durum('ÖNCE BAĞLAN');
+    gonder('E', i);
+    [...$('ekranSec').children].forEach((d, j) => d.style.background = i === j ? '#00ff6633' : 'none');
+    kaydet('kart ekranı: ' + b.textContent);
+  };
+});
 
 // Ayarlar
 function cubuk(id) {
