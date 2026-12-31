@@ -47,6 +47,12 @@
   .top { width: 30px; height: 30px; border-radius: 50%; flex: none; }
   .cekirdek span { font-size: 11px; letter-spacing: 2px; }
   .cekirdek em { display: block; font-style: normal; font-size: 9px; color: #3fae66; letter-spacing: 0; margin-top: 3px; }
+  .cekirdekler { flex-direction: column; gap: 8px; }
+  .cekirdek { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cekirdek span { display: flex; justify-content: space-between; align-items: baseline; }
+  .cekirdek em { margin: 0; }
+  .sira { display: grid; grid-template-columns: repeat(23, 1fr); gap: 3px; }
+  .sira i { aspect-ratio: 1; border-radius: 50%; background: #111; }
   #ikisi { display: block; width: 100%; padding: 7px; margin-bottom: 8px; border: 1px solid var(--k);
     background: #000d07d9; letter-spacing: 4px; font-size: 10px; }
   #ikisi.secili { border-color: var(--y); color: var(--y); box-shadow: inset 0 0 14px var(--k); }
@@ -175,8 +181,8 @@
   </div>
 
   <div class="cekirdekler">
-    <button class="cam cekirdek secili" data-n="0"><div class="top" id="t0"></div><span>SOL<em id="d0"></em></span></button>
-    <button class="cam cekirdek secili" data-n="1"><div class="top" id="t1"></div><span>SAĞ<em id="d1"></em></span></button>
+    <button class="cam cekirdek secili" data-n="0"><span>SOL<em id="d0"></em></span><div class="sira" id="t0"></div></button>
+    <button class="cam cekirdek secili" data-n="1"><span>SAĞ<em id="d1"></em></span><div class="sira" id="t1"></div></button>
   </div>
   <button id="ikisi">ÇİFT KANAL ▼</button>
 
@@ -184,6 +190,8 @@
     <div class="cam hazir" id="hazir"></div>
     <button class="cam" id="renkler">RENKLER</button>
     <div class="halka" id="halka"><div id="palet"><div id="nokta"></div></div></div>
+    <div class="cam ayar" style="margin-top:10px"><div>KART EKRANI</div>
+      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button></div></div>
   </section>
 
   <section id="s1"><div class="desenler" id="modlar"></div></section>
@@ -193,8 +201,6 @@
       <input type="range" id="hiz" min="1" max="10" value="5"></div>
     <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
       <input type="range" id="parlak" min="0" max="100" value="100"></div>
-    <div class="cam ayar"><div>KART EKRANI</div>
-      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button></div></div>
     <div class="cam ayar"><div>HARARET AYARI</div>
       <div id="bantlar" style="display:block"></div>
       <button id="bantEkle">+ ARALIK EKLE</button></div>
@@ -524,6 +530,23 @@ function bozulma() {
 }
 setTimeout(bozulma, 3000);
 
+for (let l = 0; l < 2; l++) for (let i = 0; i < 23; i++) $('t' + l).appendChild(document.createElement('i'));
+
+// Akan desenlerde i. LED'in parlaklığı (karttaki hesapla aynı)
+function akis(m, i) {
+  const N = 23, a = Math.floor(faz * 9);
+  if (m === 11) { const tur = 2 * (N - 1), k = a % tur, u = Math.abs(i - (k < N ? k : tur - k));
+    return u === 0 ? 1 : u === 1 ? .4 : u === 2 ? .12 : 0; }
+  if (m === 12) { const u = a % (N + 8) - i; return u >= 0 && u < 7 ? 1 / (1 << u) : 0; }
+  if (m === 13) { const k = a % (2 * N + 6); return (k < N + 3 ? i <= k : i > k - N - 3) ? 1 : 0; }
+  return 1;
+}
+function alarmda() {
+  if (!Number.isFinite(sonDerece)) return false;
+  const sirali = [...bantlar].sort((x, y) => x.d - y.d);
+  return ([...sirali].reverse().find(x => sonDerece >= x.d) || sirali[0]).yanson;
+}
+
 // Her karede: LED önizlemesi, arayüz rengi ve parçacıklar
 let parti = [0, 180], partiAdim = 0, onceki = 0;
 function ciz(t) {
@@ -550,10 +573,15 @@ function ciz(t) {
     if (mod === 8) { const w = (Math.sin(faz + l * 2) + 1) / 2; c = [0, 30 + 200 * w, 255 - 80 * w]; }
     if (mod === 9) c = tondan(parti[l]);
     if (mod === 10) g = 0;
-    const s = `rgb(${c.map(v => Math.round(v * g * parlak / 100)).join(',')})`;
-    $('t' + l).style.background = s;
+    const alarm = alarmda();
+    if (alarm) { c = [255, 0, 0]; g = Math.floor(Date.now() / 250) % 2; }
+    [...$('t' + l).children].forEach((nokta, i) => {
+      const k = g * (alarm ? 1 : akis(mod, l ? i : 22 - i)) * parlak / 100;
+      const r = `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
+      nokta.style.background = k > .02 ? r : '#111';
+      nokta.style.boxShadow = k > .2 ? `0 0 5px ${r}` : 'none';
+    });
     $('d' + l).textContent = 'RGB ' + c.map(v => String(Math.round(v * g)).padStart(3, '0')).join('.');
-    $('t' + l).style.boxShadow = `0 0 16px 3px ${s}`;
     tema[l] = `rgb(${c.map(Math.round).join(',')})`;
   }
   document.documentElement.style.setProperty('--a', tema[0]);
