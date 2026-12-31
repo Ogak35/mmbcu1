@@ -192,6 +192,7 @@
     <div class="halka" id="halka"><div id="palet"><div id="nokta"></div></div></div>
     <div class="cam ayar" style="margin-top:10px"><div>KART EKRANI</div>
       <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button><button>GÖZ</button></div>
+      <div id="stilSec" style="gap:4px;margin-top:8px"><button>ROBOT</button><button>ŞEYTAN</button><button>MAVİ</button><button>SÜRÜNGEN</button></div>
       <label style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;letter-spacing:3px">GÖZ RENGİ
         <input type="color" id="gozRenk" value="#00ffff" style="width:90px;height:36px;background:none;border:1px solid var(--k)"></label></div>
   </section>
@@ -360,7 +361,7 @@ $('baglan').onclick = async () => {
     document.body.classList.add('bagli');
     gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
     bantGonder();
-    gozGonder();
+    gozGonder(); gonder('Y', stil);
     const z = new Date(); gonder('T', z.getHours(), z.getMinutes(), z.getSeconds());
   } catch (e) {
     durum('BAĞLANAMADI');
@@ -472,6 +473,23 @@ $('gozRenk').oninput = () => {
   try { localStorage.setItem('goz', $('gozRenk').value); } catch (e) {}
   gozGonder();
 };
+
+// Göz stili: her stilin kendi hazır rengi var, sonra değiştirilebilir
+const STIL_RENGI = ['#00ffff', '#ff0000', '#3c96ff', '#ffb000'];
+let stil = 0;
+try { stil = +localStorage.getItem('stil') || 0; } catch (e) {}
+const stilGoster = () => [...$('stilSec').children].forEach((d, j) => d.style.background = j === stil ? '#00ff6633' : 'none');
+[...$('stilSec').children].forEach((b, i) => {
+  b.style.cssText = 'flex:1;height:40px;border:1px solid var(--k);font-size:10px';
+  b.onclick = () => {
+    stil = i; stilGoster();
+    $('gozRenk').value = STIL_RENGI[i];
+    try { localStorage.setItem('stil', i); localStorage.setItem('goz', STIL_RENGI[i]); } catch (e) {}
+    if (!rx) return durum('ÖNCE BAĞLAN');
+    gonder('Y', i); gozGonder(); gonder('E', 4);
+  };
+});
+stilGoster();
 
 // Ayarlar
 function cubuk(id) {
