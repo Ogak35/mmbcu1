@@ -107,7 +107,7 @@
   .olcek { height: 10px; margin-top: 8px; background: #06200f; }
   .olcek i { display: block; height: 100%; width: 0; background: var(--y); transition: width .4s; }
   .hararet.yanson { animation: nabiz 1s steps(2) infinite; }
-  #etiket { margin-left: 8px; letter-spacing: 2px; }
+  #etiket { letter-spacing: 2px; line-height: 2; }
   .hararet div span { flex: 1; }
   .ayar .bant { display: grid; letter-spacing: 0; grid-template-columns: 62px 44px 1fr 30px; gap: 6px; margin-top: 12px; align-items: center; }
   .bant input, .bant button, #bantEkle { height: 36px; background: #06200f; color: #c9ffdc; border: 1px solid var(--k);
@@ -176,7 +176,7 @@
   </div>
 
   <div class="cam hararet" id="hararet">
-    <div><span>HARARET<b id="etiket"></b></span><output id="derece">--</output></div>
+    <div><span>MOTOR SICAKLIĞI<br><b id="etiket"></b></span><output id="derece">--</output></div>
     <div class="olcek"><i id="seviye"></i></div>
   </div>
 
@@ -191,8 +191,8 @@
     <button class="cam" id="renkler">RENKLER</button>
     <div class="halka" id="halka"><div id="palet"><div id="nokta"></div></div></div>
     <div class="cam ayar" style="margin-top:10px"><div>KART EKRANI</div>
-      <div id="ekranSec" style="gap:4px;margin-top:10px"><button>HARARET</button><button>RENK</button><button>DESEN</button><button>SAAT</button><button>GÖZ</button></div>
-      <div id="stilSec" style="gap:4px;margin-top:8px"><button>ROBOT</button><button>ŞEYTAN</button><button>MAVİ</button><button>SÜRÜNGEN</button></div>
+      <div id="ekranSec" style="flex-wrap:wrap;gap:4px;margin-top:10px"><button>MOTOR SICAKLIĞI</button><button>RENK</button><button>DESEN</button><button>SAAT</button><button>GÖZ</button><button>ŞOV</button></div>
+      <div id="stilSec" style="gap:4px;margin-top:8px"><button>ROBOT</button><button>ŞEYTAN</button><button>MAVİ</button><button>SÜRÜNGEN</button><button>KARIŞIK</button></div>
       <label style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;letter-spacing:3px">GÖZ RENGİ
         <input type="color" id="gozRenk" value="#00ffff" style="width:90px;height:36px;background:none;border:1px solid var(--k)"></label></div>
   </section>
@@ -204,7 +204,9 @@
       <input type="range" id="hiz" min="1" max="10" value="5"></div>
     <div class="cam ayar"><div>PARLAKLIK <output id="parlakYazi">100</output></div>
       <input type="range" id="parlak" min="0" max="100" value="100"></div>
-    <div class="cam ayar"><div>HARARET AYARI</div>
+    <div class="cam ayar"><div>EKRAN IŞIĞI <output id="isikYazi">100</output></div>
+      <input type="range" id="isik" min="5" max="100" value="100"></div>
+    <div class="cam ayar"><div>MOTOR SICAKLIĞI AYARI</div>
       <div id="bantlar" style="display:block"></div>
       <button id="bantEkle">+ ARALIK EKLE</button></div>
   </section>
@@ -361,7 +363,7 @@ $('baglan').onclick = async () => {
     document.body.classList.add('bagli');
     gonder('S', hiz); gonder('P', parlak); gonder('M', mod);
     bantGonder();
-    gozGonder(); gonder('Y', stil);
+    gozGonder(); gonder('Y', stil); isikGonder();
     const z = new Date(); gonder('T', z.getHours(), z.getMinutes(), z.getSeconds());
   } catch (e) {
     durum('BAĞLANAMADI');
@@ -457,7 +459,7 @@ palet.onpointermove = e => { if (e.buttons) sec(e); };
 
 // Kart ekranında hangi sayfa görünsün
 [...$('ekranSec').children].forEach((b, i) => {
-  b.style.cssText = 'flex:1;height:40px;border:1px solid var(--k)';
+  b.style.cssText = `flex:${i ? 1 : '1 0 100%'};height:40px;border:1px solid var(--k)`;
   b.onclick = () => {
     if (!rx) return durum('ÖNCE BAĞLAN');
     gonder('E', i);
@@ -475,7 +477,7 @@ $('gozRenk').oninput = () => {
 };
 
 // Göz stili: her stilin kendi hazır rengi var, sonra değiştirilebilir
-const STIL_RENGI = ['#00ffff', '#ff0000', '#3c96ff', '#ffb000'];
+const STIL_RENGI = ['#00ffff', '#ff0000', '#3c96ff', '#ffb000', '#ff0000'];
 let stil = 0;
 try { stil = +localStorage.getItem('stil') || 0; } catch (e) {}
 const stilGoster = () => [...$('stilSec').children].forEach((d, j) => d.style.background = j === stil ? '#00ff6633' : 'none');
@@ -491,6 +493,15 @@ const stilGoster = () => [...$('stilSec').children].forEach((d, j) => d.style.ba
 });
 stilGoster();
 
+// Kart ekranının parlaklığı
+try { $('isik').value = localStorage.getItem('isik') || 100; } catch (e) {}
+const isikGonder = () => gonder('K', +$('isik').value);
+$('isik').oninput = () => {
+  cubuk('isik');
+  try { localStorage.setItem('isik', $('isik').value); } catch (e) {}
+  isikGonder();
+};
+
 // Ayarlar
 function cubuk(id) {
   const c = $(id);
@@ -500,7 +511,7 @@ function cubuk(id) {
 $('hiz').value = hiz; $('parlak').value = parlak;
 $('hiz').oninput = e => { hiz = +e.target.value; ayarSakla(); cubuk('hiz'); gonder('S', hiz); };
 $('parlak').oninput = e => { parlak = +e.target.value; ayarSakla(); cubuk('parlak'); gonder('P', parlak); };
-cubuk('hiz'); cubuk('parlak');
+cubuk('hiz'); cubuk('parlak'); cubuk('isik');
 
 // Matrix kod yağmuru, arada bazı sütunlar OGAK'S yazar
 const fon = $('fon'), ctx = fon.getContext('2d');
@@ -570,12 +581,6 @@ function akis(m, i) {
   if (m === 13) { const k = a % (2 * N + 6); return (k < N + 3 ? i <= k : i > k - N - 3) ? 1 : 0; }
   return 1;
 }
-function alarmda() {
-  if (!Number.isFinite(sonDerece)) return false;
-  const sirali = [...bantlar].sort((x, y) => x.d - y.d);
-  return ([...sirali].reverse().find(x => sonDerece >= x.d) || sirali[0]).yanson;
-}
-
 // Her karede: LED önizlemesi, arayüz rengi ve parçacıklar
 let parti = [0, 180], partiAdim = 0, onceki = 0;
 function ciz(t) {
@@ -602,10 +607,8 @@ function ciz(t) {
     if (mod === 8) { const w = (Math.sin(faz + l * 2) + 1) / 2; c = [0, 30 + 200 * w, 255 - 80 * w]; }
     if (mod === 9) c = tondan(parti[l]);
     if (mod === 10) g = 0;
-    const alarm = alarmda();
-    if (alarm) { c = [255, 0, 0]; g = Math.floor(Date.now() / 250) % 2; }
     [...$('t' + l).children].forEach((nokta, i) => {
-      const k = g * (alarm ? 1 : akis(mod, l ? i : 22 - i)) * parlak / 100;
+      const k = g * akis(mod, l ? i : 22 - i) * parlak / 100;
       const r = `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
       nokta.style.background = k > .02 ? r : '#111';
       nokta.style.boxShadow = k > .2 ? `0 0 5px ${r}` : 'none';
